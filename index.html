@@ -122,6 +122,7 @@ button:disabled {
   color: #0B2A4A;
   font-size: 14px;
   line-height: 1.7;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
@@ -167,10 +168,11 @@ button:disabled {
     カメラを起動する
   </button>
 
-  <button id="nextButton" style="display:none; margin-top:12px; background:#00AFAE;">
+  <button id="nextButton"
+    style="display:none; margin-top:12px; background:#00AFAE;">
     次の受付へ
   </button>
-  
+
   <div id="status">
     イベント情報を読み込んでいます...
   </div>
@@ -191,19 +193,17 @@ const GAS_URL =
 "https://script.google.com/macros/s/AKfycbySneWbH8jfMeouu8-_2kRiGJ_gI-g-VYfRGc6yORl45xb0Ld4q4V4PjxDs-PxPVB5I/exec";
 
 // ===================================
+// 画面要素・変数
+// ===================================
 
 const eventSelect = document.getElementById("eventSelect");
 const eventInfo = document.getElementById("eventInfo");
 const statusBox = document.getElementById("status");
 const startButton = document.getElementById("startButton");
-
-// ★連続受付用に追加
 const nextButton = document.getElementById("nextButton");
 
 let scanner = null;
 let processing = false;
-
-// ★受付結果を保持する変数
 let receptionResult = null;
 
 // 状態表示
@@ -251,56 +251,63 @@ function loadEvents() {
 
     });
 
-eventSelect.disabled = false;
+    eventSelect.disabled = false;
 
-// 受付結果がURLに含まれているか確認
-const params = new URLSearchParams(window.location.search);
-const receptionParam = params.get("reception");
+    // 受付結果がURLに含まれているか確認
+    const params = new URLSearchParams(window.location.search);
+    const receptionParam = params.get("reception");
 
-if (receptionParam) {
-  try {
-    receptionResult = JSON.parse(receptionParam);
+    if (receptionParam) {
 
-    if (receptionResult.eventId) {
-      eventSelect.value = receptionResult.eventId;
+      try {
+
+        receptionResult = JSON.parse(receptionParam);
+
+        if (receptionResult.eventId) {
+          eventSelect.value = receptionResult.eventId;
+        }
+
+        if (eventSelect.value) {
+
+          const selectedOption =
+            eventSelect.options[eventSelect.selectedIndex];
+
+          eventInfo.textContent =
+            "選択中：" + selectedOption.textContent;
+
+        }
+
+        startButton.style.display = "none";
+        nextButton.style.display = "block";
+
+        const name = receptionResult.participantName
+          ? receptionResult.participantName + " 様\n"
+          : "";
+
+        showStatus(
+          receptionResult.title + "\n" +
+          name +
+          receptionResult.message
+        );
+
+        statusBox.style.background =
+          receptionResult.success ? "#e8f7f5" : "#fff0f0";
+
+        statusBox.style.color =
+          receptionResult.success ? "#0B2A4A" : "#D9534F";
+
+        return;
+
+      } catch (error) {
+
+        showStatus("受付結果の読み込みに失敗しました。");
+
+      }
     }
 
-    if (eventSelect.value) {
-      const selectedOption =
-        eventSelect.options[eventSelect.selectedIndex];
+    showStatus("受付するイベントを選択してください。");
 
-      eventInfo.textContent =
-        "選択中：" + selectedOption.textContent;
-    }
-
-    startButton.style.display = "none";
-    nextButton.style.display = "block";
-
-    const name = receptionResult.participantName
-      ? receptionResult.participantName + " 様\n"
-      : "";
-
-    showStatus(
-      receptionResult.title + "\n" +
-      name +
-      receptionResult.message
-    );
-
-    statusBox.style.background =
-      receptionResult.success ? "#e8f7f5" : "#fff0f0";
-
-    statusBox.style.color =
-      receptionResult.success ? "#0B2A4A" : "#D9534F";
-
-    return;
-
-  } catch (error) {
-    showStatus("受付結果の読み込みに失敗しました。");
-  }
-}
-
-showStatus("受付するイベントを選択してください。");
-    };
+  };
 
   const script = document.createElement("script");
 
@@ -351,16 +358,17 @@ eventSelect.addEventListener("change", function() {
 });
 
 // ===================================
-// QRコード読み取り
+// カメラ起動処理
 // ===================================
 
-startButton.addEventListener("click", async function() {
+async function startCamera() {
 
   if (scanner || !eventSelect.value || processing) return;
 
   const selectedEventId = eventSelect.value;
 
   startButton.disabled = true;
+  nextButton.disabled = true;
 
   showStatus("カメラを起動しています...");
 
@@ -383,18 +391,28 @@ startButton.addEventListener("click", async function() {
 
         showStatus("QRコードを確認しています...");
 
+        // 前のスキャナーを停止・クリア
+        const currentScanner = scanner;
+
         try {
-          await scanner.stop();
+          await currentScanner.stop();
+        } catch (e) {}
+
+        try {
+          await currentScanner.clear();
         } catch (e) {}
 
         scanner = null;
 
         if (!decodedText || !selectedEventId) {
 
-          showStatus("QRコードまたはイベント情報を確認してください。");
+          showStatus(
+            "QRコードまたはイベント情報を確認してください。"
+          );
 
           processing = false;
           startButton.disabled = false;
+          nextButton.disabled = false;
 
           return;
         }
@@ -433,11 +451,6 @@ startButton.addEventListener("click", async function() {
 
         form.submit();
 
-        form.remove();
-
-        processing = false;
-        startButton.disabled = false;
-
       }
     );
 
@@ -445,17 +458,29 @@ startButton.addEventListener("click", async function() {
 
   } catch (error) {
 
+    const failedScanner = scanner;
     scanner = null;
+
+    if (failedScanner) {
+      try {
+        await failedScanner.clear();
+      } catch (e) {}
+    }
+
     processing = false;
     startButton.disabled = false;
+    nextButton.disabled = false;
 
     showStatus(
-      "カメラを起動できませんでした。カメラの使用を許可してください。"
+      "カメラを起動できませんでした。カメラの使用許可、通信環境、他のアプリによるカメラ使用を確認してください。"
     );
 
   }
 
-});
+}
+
+// 最初のカメラ起動ボタン
+startButton.addEventListener("click", startCamera);
 
 // ===================================
 // 次の受付へ
@@ -473,19 +498,19 @@ nextButton.addEventListener("click", function() {
   receptionResult = null;
 
   nextButton.style.display = "none";
-  startButton.style.display = "block";
+  nextButton.disabled = false;
 
+  startButton.style.display = "block";
   startButton.disabled = false;
 
   statusBox.style.background = "#eef7f7";
   statusBox.style.color = "#0B2A4A";
 
-  showStatus("次の参加者を受付できます。カメラを起動してください。");
-
-  startButton.click();
+  // ボタンのクリック操作から直接カメラを起動
+  startCamera();
 
 });
-  
+
 // ===================================
 // 初期処理
 // ===================================
