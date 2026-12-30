@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B2A4A">
+<title>BEYOND. QR受付</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 24px 16px;
+  background: #f4f7f9;
+  color: #0B2A4A;
+  font-family: "Noto Sans JP", sans-serif;
+  text-align: center;
+}
+
+.container {
+  max-width: 480px;
+  margin: 30px auto;
+  background: white;
+  border-radius: 16px;
+  padding: 28px 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.07);
+}
+
+.brand {
+  background: #0B2A4A;
+  color: white;
+  padding: 24px 10px;
+  border-radius: 10px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: 4px;
+}
+
+.brand p {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+.accent {
+  width: 55px;
+  height: 3px;
+  background: #00AFAE;
+  margin: 22px auto;
+}
+
+h2 { font-size: 19px; }
+
+.description {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+#reader {
+  width: 100%;
+  margin: 20px auto;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  background: #0B2A4A;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+#status {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #eef7f7;
+  color: #0B2A4A;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.footer {
+  margin-top: 25px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="brand">
+    <h1>BEYOND.</h1>
+    <p>SCIENCE × PRACTICE × WELL-BEING</p>
+  </div>
+
+  <div class="accent"></div>
+
+  <h2>QRコード受付</h2>
+
+  <p class="description">
+    参加者のQRコードをカメラで読み取ってください。<br>
+    読み取り後、受付処理を行います。
+  </p>
+
+  <div id="reader"></div>
+
+  <button id="startButton">
+    カメラを起動する
+  </button>
+
+  <div id="status">
+    カメラを起動してQRコードを読み取ってください。
+  </div>
+
+  <div class="footer">
+    BEYOND. Health Assessment System
+  </div>
+
+</div>
+
+<script>
+
+// ===================================
+// 接続設定：後で実際の値に変更します
+// ===================================
+
+const GAS_URL = "ここにGASウェブアプリURL";
+const EVENT_ID = "ここにイベントID";
+
+// ===================================
+
+const statusBox = document.getElementById("status");
+const startButton = document.getElementById("startButton");
+
+let scanner = null;
+let processing = false;
+
+function showStatus(message) {
+  statusBox.textContent = message;
+}
+
+startButton.addEventListener("click", async function() {
+
+  if (scanner) return;
+
+  startButton.disabled = true;
+  showStatus("カメラを起動しています...");
+
+  try {
+
+    scanner = new Html5Qrcode("reader");
+
+    await scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 230, height: 230 }
+      },
+      async function(decodedText) {
+
+        if (processing) return;
+        processing = true;
+
+        showStatus("QRコードを確認しています...");
+
+        try {
+          await scanner.stop();
+        } catch (e) {}
+
+        if (!decodedText || !EVENT_ID ||
+            !GAS_URL.startsWith("https://script.google.com/")) {
+          showStatus("接続設定を確認してください。");
+          processing = false;
+          startButton.disabled = false;
+          return;
+        }
+
+        // GASへPOSTする受付データ
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = GAS_URL;
+        form.style.display = "none";
+
+        const data = {
+          eventId: EVENT_ID,
+          qrToken: decodedText,
+          receptionist: "受付担当"
+        };
+
+        Object.entries(data).forEach(([key, value]) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = key;
+          input.value = value;
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+
+        showStatus("受付処理を送信しています...");
+
+        form.submit();
+
+      }
+    );
+
+    showStatus("QRコードを読み取ってください。");
+
+  } catch (error) {
+
+    scanner = null;
+    startButton.disabled = false;
+
+    showStatus(
+      "カメラを起動できませんでした。カメラの使用を許可してください。"
+    );
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
