@@ -167,6 +167,10 @@ button:disabled {
     カメラを起動する
   </button>
 
+  <button id="nextButton" style="display:none; margin-top:12px; background:#00AFAE;">
+    次の受付へ
+  </button>
+  
   <div id="status">
     イベント情報を読み込んでいます...
   </div>
@@ -193,8 +197,14 @@ const eventInfo = document.getElementById("eventInfo");
 const statusBox = document.getElementById("status");
 const startButton = document.getElementById("startButton");
 
+// ★連続受付用に追加
+const nextButton = document.getElementById("nextButton");
+
 let scanner = null;
 let processing = false;
+
+// ★受付結果を保持する変数
+let receptionResult = null;
 
 // 状態表示
 function showStatus(message) {
@@ -241,11 +251,56 @@ function loadEvents() {
 
     });
 
-    eventSelect.disabled = false;
+eventSelect.disabled = false;
 
-    showStatus("受付するイベントを選択してください。");
+// 受付結果がURLに含まれているか確認
+const params = new URLSearchParams(window.location.search);
+const receptionParam = params.get("reception");
 
-  };
+if (receptionParam) {
+  try {
+    receptionResult = JSON.parse(receptionParam);
+
+    if (receptionResult.eventId) {
+      eventSelect.value = receptionResult.eventId;
+    }
+
+    if (eventSelect.value) {
+      const selectedOption =
+        eventSelect.options[eventSelect.selectedIndex];
+
+      eventInfo.textContent =
+        "選択中：" + selectedOption.textContent;
+    }
+
+    startButton.style.display = "none";
+    nextButton.style.display = "block";
+
+    const name = receptionResult.participantName
+      ? receptionResult.participantName + " 様\n"
+      : "";
+
+    showStatus(
+      receptionResult.title + "\n" +
+      name +
+      receptionResult.message
+    );
+
+    statusBox.style.background =
+      receptionResult.success ? "#e8f7f5" : "#fff0f0";
+
+    statusBox.style.color =
+      receptionResult.success ? "#0B2A4A" : "#D9534F";
+
+    return;
+
+  } catch (error) {
+    showStatus("受付結果の読み込みに失敗しました。");
+  }
+}
+
+showStatus("受付するイベントを選択してください。");
+    };
 
   const script = document.createElement("script");
 
@@ -402,6 +457,33 @@ startButton.addEventListener("click", async function() {
 
 });
 
+// ===================================
+// 次の受付へ
+// ===================================
+
+nextButton.addEventListener("click", function() {
+
+  // URLの受付結果情報を消去
+  window.history.replaceState(
+    {},
+    document.title,
+    window.location.pathname
+  );
+
+  receptionResult = null;
+
+  nextButton.style.display = "none";
+  startButton.style.display = "block";
+
+  startButton.disabled = false;
+
+  statusBox.style.background = "#eef7f7";
+  statusBox.style.color = "#0B2A4A";
+
+  showStatus("次の参加者を受付できます。カメラを起動してください。");
+
+});
+  
 // ===================================
 // 初期処理
 // ===================================
