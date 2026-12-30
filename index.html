@@ -348,7 +348,7 @@ startButton.addEventListener("click", async function() {
         const form = document.createElement("form");
 
         form.method = "POST";
-        form.target = "_blank";
+        form.target = "_self";
         form.action = GAS_URL;
         form.style.display = "none";
 
@@ -373,7 +373,7 @@ startButton.addEventListener("click", async function() {
         document.body.appendChild(form);
 
         showStatus(
-          "受付処理を送信しました。別タブで受付結果を確認してください。"
+          "受付処理中です。結果が表示されるまでお待ちください。"
         );
 
         form.submit();
