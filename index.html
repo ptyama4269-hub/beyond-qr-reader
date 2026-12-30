@@ -456,7 +456,8 @@ async function startCamera() {
 
     showStatus("QRコードを読み取ってください。");
 
-  } catch (error) {
+  
+} catch (error) {
 
     const failedScanner = scanner;
     scanner = null;
@@ -464,15 +465,21 @@ async function startCamera() {
     if (failedScanner) {
       try {
         await failedScanner.clear();
-      } catch (e) {}
+      } catch (e) {
+        console.log("カメラ解放エラー:", e);
+      }
     }
 
     processing = false;
     startButton.disabled = false;
     nextButton.disabled = false;
 
+    console.error("カメラ起動エラー:", error);
+
     showStatus(
-      "カメラを起動できませんでした。カメラの使用許可、通信環境、他のアプリによるカメラ使用を確認してください。"
+      "カメラ起動エラー\n" +
+      "原因：" + (error.name || "不明") + "\n" +
+      "詳細：" + (error.message || error)
     );
 
   }
