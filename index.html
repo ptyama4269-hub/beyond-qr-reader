@@ -63,6 +63,35 @@ h2 { font-size: 19px; }
   line-height: 1.8;
 }
 
+.field {
+  margin: 22px 0;
+  text-align: left;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+select {
+  width: 100%;
+  padding: 14px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #0B2A4A;
+  font-size: 15px;
+}
+
+#eventInfo {
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
 #reader {
   width: 100%;
   margin: 20px auto;
@@ -81,7 +110,8 @@ button {
 }
 
 button:disabled {
-  opacity: .5;
+  opacity: .4;
+  cursor: not-allowed;
 }
 
 #status {
@@ -92,6 +122,7 @@ button:disabled {
   color: #0B2A4A;
   font-size: 14px;
   line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .footer {
@@ -116,18 +147,28 @@ button:disabled {
   <h2>QRコード受付</h2>
 
   <p class="description">
-    参加者のQRコードをカメラで読み取ってください。<br>
-    読み取り後、受付処理を行います。
+    受付するイベントを選択してください。<br>
+    選択後、参加者のQRコードを読み取ります。
   </p>
+
+  <div class="field">
+    <label for="eventSelect">受付イベント</label>
+
+    <select id="eventSelect" disabled>
+      <option value="">イベントを読み込んでいます...</option>
+    </select>
+
+    <div id="eventInfo"></div>
+  </div>
 
   <div id="reader"></div>
 
-  <button id="startButton">
+  <button id="startButton" disabled>
     カメラを起動する
   </button>
 
   <div id="status">
-    カメラを起動してQRコードを読み取ってください。
+    イベント情報を読み込んでいます...
   </div>
 
   <div class="footer">
@@ -139,29 +180,133 @@ button:disabled {
 <script>
 
 // ===================================
-// 接続設定：後で実際の値に変更します
+// GAS接続設定
 // ===================================
 
-const GAS_URL = "ここにGASウェブアプリURL";
-const EVENT_ID = "ここにイベントID";
+const GAS_URL =
+"https://script.google.com/macros/s/AKfycbySneWbH8jfMeouu8-_2kRiGJ_gI-g-VYfRGc6yORl45xb0Ld4q4V4PjxDs-PxPVB5I/exec";
 
 // ===================================
 
+const eventSelect = document.getElementById("eventSelect");
+const eventInfo = document.getElementById("eventInfo");
 const statusBox = document.getElementById("status");
 const startButton = document.getElementById("startButton");
 
 let scanner = null;
 let processing = false;
 
+// 状態表示
 function showStatus(message) {
   statusBox.textContent = message;
 }
 
+// ===================================
+// GASから受付中イベントを取得
+// ===================================
+
+function loadEvents() {
+
+  showStatus("受付中のイベントを確認しています...");
+
+  window.beyondEventsCallback = function(events) {
+
+    eventSelect.innerHTML =
+      '<option value="">イベントを選択してください</option>';
+
+    if (!Array.isArray(events) || events.length === 0) {
+
+      eventSelect.disabled = true;
+      startButton.disabled = true;
+
+      showStatus(
+        "受付中のイベントがありません。イベントシートの状態を確認してください。"
+      );
+
+      return;
+    }
+
+    events.forEach(function(event) {
+
+      const option = document.createElement("option");
+
+      option.value = event.eventId;
+
+      option.textContent =
+        event.eventName + "（" +
+        event.date + "・" +
+        event.venue + "）";
+
+      eventSelect.appendChild(option);
+
+    });
+
+    eventSelect.disabled = false;
+
+    showStatus("受付するイベントを選択してください。");
+
+  };
+
+  const script = document.createElement("script");
+
+  script.src =
+    GAS_URL +
+    "?action=events&callback=beyondEventsCallback&t=" +
+    Date.now();
+
+  script.onerror = function() {
+
+    eventSelect.disabled = true;
+    startButton.disabled = true;
+
+    showStatus(
+      "イベント情報を取得できませんでした。通信環境やGASのデプロイを確認してください。"
+    );
+
+  };
+
+  document.body.appendChild(script);
+
+}
+
+// ===================================
+// イベント選択
+// ===================================
+
+eventSelect.addEventListener("change", function() {
+
+  const selectedOption =
+    eventSelect.options[eventSelect.selectedIndex];
+
+  if (!eventSelect.value) {
+
+    eventInfo.textContent = "";
+    startButton.disabled = true;
+
+    return;
+  }
+
+  eventInfo.textContent =
+    "選択中：" + selectedOption.textContent;
+
+  startButton.disabled = false;
+
+  showStatus("イベントを選択しました。カメラを起動できます。");
+
+});
+
+// ===================================
+// QRコード読み取り
+// ===================================
+
 startButton.addEventListener("click", async function() {
 
-  if (scanner) return;
+  if (scanner || !eventSelect.value || processing) return;
+
+  const selectedEventId = eventSelect.value;
 
   startButton.disabled = true;
+
   showStatus("カメラを起動しています...");
 
   try {
@@ -174,9 +319,11 @@ startButton.addEventListener("click", async function() {
         fps: 10,
         qrbox: { width: 230, height: 230 }
       },
+
       async function(decodedText) {
 
         if (processing) return;
+
         processing = true;
 
         showStatus("QRコードを確認しています...");
@@ -185,39 +332,56 @@ startButton.addEventListener("click", async function() {
           await scanner.stop();
         } catch (e) {}
 
-        if (!decodedText || !EVENT_ID ||
-            !GAS_URL.startsWith("https://script.google.com/")) {
-          showStatus("接続設定を確認してください。");
+        scanner = null;
+
+        if (!decodedText || !selectedEventId) {
+
+          showStatus("QRコードまたはイベント情報を確認してください。");
+
           processing = false;
           startButton.disabled = false;
+
           return;
         }
 
-        // GASへPOSTする受付データ
+        // GASへ送信する受付データ
         const form = document.createElement("form");
+
         form.method = "POST";
+        form.target = "_blank";
         form.action = GAS_URL;
         form.style.display = "none";
 
         const data = {
-          eventId: EVENT_ID,
+          eventId: selectedEventId,
           qrToken: decodedText,
           receptionist: "受付担当"
         };
 
-        Object.entries(data).forEach(([key, value]) => {
+        Object.entries(data).forEach(function(entry) {
+
           const input = document.createElement("input");
+
           input.type = "hidden";
-          input.name = key;
-          input.value = value;
+          input.name = entry[0];
+          input.value = entry[1];
+
           form.appendChild(input);
+
         });
 
         document.body.appendChild(form);
 
-        showStatus("受付処理を送信しています...");
+        showStatus(
+          "受付処理を送信しました。別タブで受付結果を確認してください。"
+        );
 
         form.submit();
+
+        form.remove();
+
+        processing = false;
+        startButton.disabled = false;
 
       }
     );
@@ -227,6 +391,7 @@ startButton.addEventListener("click", async function() {
   } catch (error) {
 
     scanner = null;
+    processing = false;
     startButton.disabled = false;
 
     showStatus(
@@ -236,6 +401,12 @@ startButton.addEventListener("click", async function() {
   }
 
 });
+
+// ===================================
+// 初期処理
+// ===================================
+
+loadEvents();
 
 </script>
 
