@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -255,6 +254,16 @@
 
     <h2>健康測定イベント受付</h2>
 
+    <!-- 担当者選択 -->
+    <div class="field">
+      <label for="staffSelect">受付担当者を選択してください</label>
+
+      <select id="staffSelect" disabled>
+        <option value="">担当者を読み込んでいます...</option>
+      </select>
+    </div>
+
+    <!-- イベント選択 -->
     <div class="field">
 
       <label for="eventSelect">受付イベントを選択してください</label>
@@ -293,7 +302,7 @@
     </button>
 
     <div id="status">
-      イベント情報を確認しています...
+      担当者とイベント情報を確認しています...
     </div>
 
     <div class="footer">
@@ -309,9 +318,14 @@
 
     const GAS_URL =
       "https://script.google.com/macros/s/AKfycbySneWbH8jfMeouu8-_2kRiGJ_gI-g-VYfRGc6yORl45xb0Ld4q4V4PjxDs-PxPVB5I/exec";
-    
+
     const HOME_URL =
       "https://ptyama4269-hub.github.io/beyond-qr-reader/";
+
+    const STAFF_STORAGE_KEY = "beyondReceptionStaffId";
+
+    const staffSelect =
+      document.getElementById("staffSelect");
 
     const eventSelect =
       document.getElementById("eventSelect");
@@ -346,6 +360,195 @@
 
 
     // =====================================
+    // QRボタンの有効・無効を管理
+    // =====================================
+
+    function updateStartButton() {
+
+      const staffSelected = staffSelect.value !== "";
+      const eventSelected = eventSelect.value !== "";
+      const eventOpen = selectedEventStatus === "受付中";
+
+      startButton.disabled =
+        !(staffSelected && eventSelected && eventOpen);
+
+    }
+
+
+    // =====================================
+    // 担当者情報取得
+    // =====================================
+
+    function loadStaff() {
+
+      staffSelect.disabled = true;
+
+      staffSelect.innerHTML =
+        '<option value="">担当者を読み込んでいます...</option>';
+
+      const oldScript =
+        document.getElementById("staffScript");
+
+      if (oldScript) {
+        oldScript.remove();
+      }
+
+      window.beyondStaffCallback = function(staffList) {
+
+        staffSelect.innerHTML =
+          '<option value="">担当者を選択してください</option>';
+
+        if (!Array.isArray(staffList) || staffList.length === 0) {
+
+          staffSelect.disabled = true;
+
+          showStatus(
+            "使用中の担当者が登録されていません。\n" +
+            "担当者マスターを確認してください。"
+          );
+
+          updateStartButton();
+          return;
+        }
+
+        staffList.forEach(function(staff) {
+
+          const option =
+            document.createElement("option");
+
+          option.value = staff.staffId;
+          option.textContent = staff.staffName;
+
+          option.dataset.staffName = staff.staffName;
+
+          staffSelect.appendChild(option);
+
+        });
+
+        staffSelect.disabled = false;
+
+        // 前回選択した担当者を復元
+        let savedStaffId = "";
+
+        try {
+          savedStaffId =
+            localStorage.getItem(STAFF_STORAGE_KEY) || "";
+        } catch (error) {
+          console.log("担当者保存情報を取得できませんでした。");
+        }
+
+        const savedStaffExists =
+          staffList.some(function(staff) {
+            return staff.staffId === savedStaffId;
+          });
+
+        if (savedStaffExists) {
+
+          staffSelect.value = savedStaffId;
+
+        } else {
+
+          // 使用停止・削除された担当者は保存情報から除外
+          try {
+            localStorage.removeItem(STAFF_STORAGE_KEY);
+          } catch (error) {
+            console.log("担当者保存情報を削除できませんでした。");
+          }
+
+          staffSelect.value = "";
+
+        }
+
+        updateStartButton();
+
+        if (!staffSelect.value) {
+          showStatus(
+            "受付担当者を選択してください。"
+          );
+        }
+
+      };
+
+
+      const script =
+        document.createElement("script");
+
+      script.id = "staffScript";
+
+      script.src =
+        GAS_URL +
+        "?action=staff&callback=beyondStaffCallback&t=" +
+        Date.now();
+
+      script.onerror = function() {
+
+        staffSelect.disabled = true;
+
+        staffSelect.innerHTML =
+          '<option value="">担当者情報を取得できません</option>';
+
+        showStatus(
+          "担当者情報を取得できませんでした。\n" +
+          "通信環境を確認して、ページを再読み込みしてください。"
+        );
+
+        updateStartButton();
+
+      };
+
+      document.body.appendChild(script);
+
+    }
+
+
+    // =====================================
+    // 担当者選択
+    // =====================================
+
+    staffSelect.addEventListener("change", function() {
+
+      const staffId = staffSelect.value;
+
+      if (staffId) {
+
+        try {
+          localStorage.setItem(STAFF_STORAGE_KEY, staffId);
+        } catch (error) {
+          console.log("担当者情報を保存できませんでした。");
+        }
+
+      } else {
+
+        try {
+          localStorage.removeItem(STAFF_STORAGE_KEY);
+        } catch (error) {
+          console.log("担当者情報を削除できませんでした。");
+        }
+
+      }
+
+      updateStartButton();
+
+      if (!staffId) {
+
+        showStatus(
+          "受付担当者を選択してください。"
+        );
+
+      } else if (eventSelect.value &&
+                 selectedEventStatus === "受付中") {
+
+        showStatus(
+          "担当者と受付イベントが選択されました。\n" +
+          "QRコードを読み取ることができます。"
+        );
+
+      }
+
+    });
+
+
+    // =====================================
     // イベント情報取得
     // =====================================
 
@@ -372,7 +575,7 @@
         if (!Array.isArray(events) || events.length === 0) {
 
           eventSelect.disabled = true;
-          startButton.disabled = true;
+          updateStartButton();
 
           showStatus(
             "現在、受付可能なイベントはありません。"
@@ -385,10 +588,7 @@
 
           const status = (event.status || "").trim();
 
-          // -----------------------------
           // イベント選択欄
-          // -----------------------------
-
           const option =
             document.createElement("option");
 
@@ -404,10 +604,7 @@
           eventSelect.appendChild(option);
 
 
-          // -----------------------------
           // イベント一覧表
-          // -----------------------------
-
           const tr =
             document.createElement("tr");
 
@@ -451,7 +648,6 @@
 
 
           // 行クリックでイベントを選択
-
           tr.addEventListener("click", function() {
 
             eventSelect.value = event.eventId;
@@ -468,17 +664,16 @@
 
         eventSelect.disabled = false;
 
-        startButton.disabled = true;
+        updateStartButton();
 
         showStatus(
-          "受付するイベントを選択してください。"
+          "受付担当者と受付イベントを選択してください。"
         );
 
       };
 
 
       // JSONPでGASからイベント情報を取得
-
       const script =
         document.createElement("script");
 
@@ -497,7 +692,7 @@
         );
 
         eventSelect.disabled = true;
-        startButton.disabled = true;
+        updateStartButton();
 
       };
 
@@ -514,13 +709,12 @@
 
       const selectedValue = eventSelect.value;
 
-      // 未選択の場合
-
       if (!selectedValue) {
 
         eventInfo.textContent = "";
         selectedEventStatus = "";
-        startButton.disabled = true;
+
+        updateStartButton();
 
         document
           .querySelectorAll(".event-table tbody tr")
@@ -535,13 +729,11 @@
         return;
       }
 
-
       const selectedOption =
         eventSelect.options[eventSelect.selectedIndex];
 
       selectedEventStatus =
         selectedOption.dataset.status || "";
-
 
       eventInfo.textContent =
         "選択中：" + selectedOption.textContent +
@@ -549,7 +741,6 @@
 
 
       // 一覧表の選択表示
-
       document
         .querySelectorAll(".event-table tbody tr")
         .forEach(function(row) {
@@ -569,22 +760,31 @@
       }
 
 
-      // 受付中だけカメラ起動可能
+      updateStartButton();
 
       if (selectedEventStatus === "受付中") {
 
-        startButton.disabled = false;
+        if (!staffSelect.value) {
 
-        showStatus(
-          "受付中のイベントです。\nQRコードを読み取ることができます。"
-        );
+          showStatus(
+            "受付中のイベントです。\n" +
+            "先に受付担当者を選択してください。"
+          );
+
+        } else {
+
+          showStatus(
+            "受付中のイベントです。\n" +
+            "QRコードを読み取ることができます。"
+          );
+
+        }
 
       } else {
 
-        startButton.disabled = true;
-
         showStatus(
-          "このイベントは開催予定です。\n受付開始までお待ちください。"
+          "このイベントは開催予定です。\n" +
+          "受付開始までお待ちください。"
         );
 
       }
@@ -599,6 +799,15 @@
     async function startCamera() {
 
       if (processing) {
+        return;
+      }
+
+      if (!staffSelect.value) {
+
+        showStatus(
+          "先に受付担当者を選択してください。"
+        );
+
         return;
       }
 
@@ -628,6 +837,7 @@
 
       startButton.disabled = true;
       eventSelect.disabled = true;
+      staffSelect.disabled = true;
 
       showStatus(
         "カメラを起動しています..."
@@ -675,7 +885,9 @@
         scanner = null;
 
         eventSelect.disabled = false;
-        startButton.disabled = false;
+        staffSelect.disabled = false;
+
+        updateStartButton();
 
         showStatus(
           "カメラを起動できませんでした。\n" +
@@ -716,9 +928,18 @@
         }
 
 
-        // GASへ送信するフォームを作成
-        // GASの受付結果画面を同じ画面に表示する
+        // 選択された担当者情報を取得
+        const selectedStaffOption =
+          staffSelect.options[staffSelect.selectedIndex];
 
+        const staffId = staffSelect.value;
+
+        const staffName =
+          selectedStaffOption.dataset.staffName ||
+          selectedStaffOption.textContent;
+
+
+        // GASへ送信するフォームを作成
         const form =
           document.createElement("form");
 
@@ -729,7 +950,8 @@
         const values = {
           eventId: eventSelect.value,
           qrToken: qrToken,
-          receptionist: "受付担当"
+          receptionist: staffName,
+          receptionistId: staffId
         };
 
         Object.keys(values).forEach(function(key) {
@@ -755,7 +977,9 @@
 
         processing = false;
         eventSelect.disabled = false;
-        startButton.disabled = false;
+        staffSelect.disabled = false;
+
+        updateStartButton();
 
         showStatus(
           "受付処理でエラーが発生しました。\n" +
@@ -811,6 +1035,7 @@
 
     returnButton.classList.add("hidden");
 
+    loadStaff();
     loadEvents();
 
   </script>
