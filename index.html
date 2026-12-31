@@ -2,522 +2,744 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0B2A4A">
-<title>BEYOND. QR受付</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BEYOND. 健康測定受付</title>
 
-<script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
 
-<style>
-* { box-sizing: border-box; }
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-body {
-  margin: 0;
-  padding: 24px 16px;
-  background: #f4f7f9;
-  color: #0B2A4A;
-  font-family: "Noto Sans JP", sans-serif;
-  text-align: center;
-}
+    body {
+      margin: 0;
+      padding: 20px 14px;
+      background: #f3f6f8;
+      color: #263746;
+      font-family:
+        -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "Noto Sans JP", sans-serif;
+    }
 
-.container {
-  max-width: 480px;
-  margin: 30px auto;
-  background: white;
-  border-radius: 16px;
-  padding: 28px 20px;
-  box-shadow: 0 4px 20px rgba(0,0,0,.07);
-}
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 28px 22px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(11, 42, 74, 0.08);
+    }
 
-.brand {
-  background: #0B2A4A;
-  color: white;
-  padding: 24px 10px;
-  border-radius: 10px;
-}
+    .brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
 
-.brand h1 {
-  margin: 0;
-  font-size: 32px;
-  letter-spacing: 4px;
-}
+    .brand-name {
+      color: #0B2A4A;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin: 0;
+    }
 
-.brand p {
-  margin: 10px 0 0;
-  font-size: 12px;
-}
+    .accent {
+      width: 48px;
+      height: 4px;
+      margin: 12px auto;
+      background: #00AFAE;
+      border-radius: 5px;
+    }
 
-.accent {
-  width: 55px;
-  height: 3px;
-  background: #00AFAE;
-  margin: 22px auto;
-}
+    .subtitle {
+      color: #64748b;
+      font-size: 13px;
+      margin: 0;
+    }
 
-h2 { font-size: 19px; }
+    h2 {
+      color: #0B2A4A;
+      font-size: 19px;
+      margin: 0 0 18px;
+      text-align: center;
+    }
 
-.description {
-  color: #64748b;
-  font-size: 13px;
-  line-height: 1.8;
-}
+    .field {
+      margin-bottom: 20px;
+    }
 
-.field {
-  margin: 22px 0;
-  text-align: left;
-}
+    label {
+      display: block;
+      margin-bottom: 9px;
+      color: #0B2A4A;
+      font-size: 14px;
+      font-weight: 700;
+    }
 
-.field label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: bold;
-}
+    select {
+      width: 100%;
+      padding: 13px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #263746;
+      font-size: 14px;
+    }
 
-select {
-  width: 100%;
-  padding: 14px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: white;
-  color: #0B2A4A;
-  font-size: 15px;
-}
+    select:focus {
+      outline: 2px solid #00AFAE;
+      border-color: #00AFAE;
+    }
 
-#eventInfo {
-  margin-top: 10px;
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.7;
-}
+    #eventInfo {
+      margin-top: 10px;
+      padding: 10px;
+      background: #f0f9f8;
+      border-radius: 7px;
+      color: #0B2A4A;
+      font-size: 13px;
+      white-space: pre-line;
+    }
 
-#reader {
-  width: 100%;
-  margin: 20px auto;
-}
+    .event-table-wrap {
+      margin-top: 18px;
+      margin-bottom: 22px;
+      overflow-x: auto;
+      text-align: left;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
 
-button {
-  width: 100%;
-  padding: 15px;
-  border: none;
-  border-radius: 8px;
-  background: #0B2A4A;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
+    .event-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 420px;
+    }
 
-button:disabled {
-  opacity: .4;
-  cursor: not-allowed;
-}
+    .event-table th {
+      background: #0B2A4A;
+      color: #ffffff;
+      padding: 12px 7px;
+      text-align: center;
+      white-space: nowrap;
+    }
 
-#returnButton {
-  margin-top: 12px;
-  background: #00AFAE;
-  display: none;
-}
+    .event-table td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 7px;
+      text-align: center;
+    }
 
-#status {
-  margin-top: 20px;
-  padding: 14px;
-  border-radius: 8px;
-  background: #eef7f7;
-  color: #0B2A4A;
-  font-size: 14px;
-  line-height: 1.7;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
+    .event-table tbody tr {
+      cursor: pointer;
+      transition: background 0.2s;
+    }
 
-.footer {
-  margin-top: 25px;
-  font-size: 11px;
-  color: #94a3b8;
-}
-</style>
+    .event-table tbody tr:hover {
+      background: #eef7f7;
+    }
+
+    .event-table tbody tr.selected {
+      background: #e4f5f3;
+    }
+
+    .event-status {
+      display: inline-block;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .event-status.open {
+      background: #e0f5f1;
+      color: #00877f;
+    }
+
+    .event-status.scheduled {
+      background: #e8eef7;
+      color: #315b89;
+    }
+
+    #reader {
+      width: 100%;
+      margin: 18px auto;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #00AFAE;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: #008f8e;
+    }
+
+    button:disabled {
+      background: #aab8c2;
+      cursor: not-allowed;
+    }
+
+    #returnButton {
+      background: #0B2A4A;
+    }
+
+    #returnButton:hover {
+      background: #163e65;
+    }
+
+    #status {
+      margin-top: 18px;
+      padding: 14px 12px;
+      min-height: 48px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 14px;
+      line-height: 1.7;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    .footer {
+      margin-top: 26px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 12px 8px;
+      }
+
+      .container {
+        padding: 22px 14px;
+      }
+
+      .brand-name {
+        font-size: 27px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<div class="container">
+  <div class="container">
 
-  <div class="brand">
-    <h1>BEYOND.</h1>
-    <p>SCIENCE × PRACTICE × WELL-BEING</p>
+    <div class="brand">
+      <p class="brand-name">BEYOND.</p>
+      <div class="accent"></div>
+      <p class="subtitle">科学と実践で、健やかな暮らしのその先へ。</p>
+    </div>
+
+    <h2>健康測定イベント受付</h2>
+
+    <div class="field">
+
+      <label for="eventSelect">受付イベントを選択してください</label>
+
+      <select id="eventSelect" disabled>
+        <option value="">イベントを読み込んでいます...</option>
+      </select>
+
+      <div id="eventInfo"></div>
+
+      <div class="event-table-wrap">
+        <table class="event-table">
+          <thead>
+            <tr>
+              <th>イベント名</th>
+              <th>開催日</th>
+              <th>会場</th>
+              <th>状態</th>
+            </tr>
+          </thead>
+          <tbody id="eventTableBody">
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <div id="reader"></div>
+
+    <button id="startButton" disabled>
+      QRコードを読み取る
+    </button>
+
+    <button id="returnButton" class="hidden">
+      イベント選択に戻る
+    </button>
+
+    <div id="status">
+      イベント情報を確認しています...
+    </div>
+
+    <div class="footer">
+      BEYOND. HEALTH ASSESSMENT SYSTEM
+    </div>
+
   </div>
 
-  <div class="accent"></div>
+  <script>
+    // =====================================
+    // 基本設定
+    // =====================================
 
-  <h2>QRコード受付</h2>
+    const GAS_URL =
+      "https://script.google.com/macros/s/AKfcybySneWbH8jfMeouu8-_2kRiGJ_gI-g-VYfRGc6yORl45xb0Ld4q4V4PjxDs-PxPVB5I/exec";
 
-  <p class="description">
-    受付するイベントを選択してください。<br>
-    選択後、参加者のQRコードを読み取ります。
-  </p>
+    const HOME_URL =
+      "https://ptyama4269-hub.github.io/beyond-qr-reader/";
 
-  <div class="field">
-    <label for="eventSelect">受付イベント</label>
+    const eventSelect =
+      document.getElementById("eventSelect");
 
-    <select id="eventSelect" disabled>
-      <option value="">イベントを読み込んでいます...</option>
-    </select>
+    const eventInfo =
+      document.getElementById("eventInfo");
 
-    <div id="eventInfo"></div>
-  </div>
+    const eventTableBody =
+      document.getElementById("eventTableBody");
 
-  <div id="reader"></div>
+    const statusBox =
+      document.getElementById("status");
 
-  <button id="startButton" disabled>
-    カメラを起動する
-  </button>
+    const startButton =
+      document.getElementById("startButton");
 
-  <button id="returnButton">
-    受付画面に戻る
-  </button>
+    const returnButton =
+      document.getElementById("returnButton");
 
-  <div id="status">
-    イベント情報を読み込んでいます...
-  </div>
+    let scanner = null;
+    let processing = false;
+    let selectedEventStatus = "";
 
-  <div class="footer">
-    BEYOND. Health Assessment System
-  </div>
 
-</div>
+    // =====================================
+    // メッセージ表示
+    // =====================================
 
-<script>
-
-// ===================================
-// 接続設定
-// ===================================
-
-const GAS_URL =
-"https://script.google.com/macros/s/AKfycbySneWbH8jfMeouu8-_2kRiGJ_gI-g-VYfRGc6yORl45xb0Ld4q4V4PjxDs-PxPVB5I/exec";
-
-const HOME_URL =
-"https://ptyama4269-hub.github.io/beyond-qr-reader/";
-
-// 受付成功後の表示時間（ミリ秒）
-const RESULT_DISPLAY_TIME = 3000;
-
-// ===================================
-// 画面要素・変数
-// ===================================
-
-const eventSelect = document.getElementById("eventSelect");
-const eventInfo = document.getElementById("eventInfo");
-const statusBox = document.getElementById("status");
-const startButton = document.getElementById("startButton");
-const returnButton = document.getElementById("returnButton");
-
-let scanner = null;
-let processing = false;
-
-function showStatus(message) {
-  statusBox.textContent = message;
-}
-
-// ===================================
-// 初期画面へ戻る
-// ===================================
-
-function returnToHome() {
-
-  if (scanner) {
-    try {
-      scanner.stop().catch(function() {});
-    } catch (e) {}
-  }
-
-  window.location.replace(HOME_URL);
-
-}
-
-returnButton.addEventListener("click", returnToHome);
-
-// ===================================
-// イベント情報取得
-// ===================================
-
-function loadEvents() {
-
-  showStatus("受付中のイベントを確認しています...");
-
-  window.beyondEventsCallback = function(events) {
-
-    eventSelect.innerHTML =
-      '<option value="">イベントを選択してください</option>';
-
-    if (!Array.isArray(events) || events.length === 0) {
-
-      eventSelect.disabled = true;
-      startButton.disabled = true;
-
-      showStatus(
-        "受付中のイベントがありません。イベントシートの状態を確認してください。"
-      );
-
-      return;
+    function showStatus(message) {
+      statusBox.textContent = message;
     }
 
-    events.forEach(function(event) {
 
-      const option = document.createElement("option");
+    // =====================================
+    // イベント情報取得
+    // =====================================
 
-      option.value = event.eventId;
+    function loadEvents() {
 
-      option.textContent =
-        event.eventName + "（" +
-        event.date + "・" +
-        event.venue + "）";
+      showStatus("イベント情報を確認しています...");
 
-      eventSelect.appendChild(option);
+      eventSelect.disabled = true;
+
+      const oldScript =
+        document.getElementById("eventScript");
+
+      if (oldScript) {
+        oldScript.remove();
+      }
+
+      window.beyondEventsCallback = function(events) {
+
+        eventSelect.innerHTML =
+          '<option value="">イベントを選択してください</option>';
+
+        eventTableBody.innerHTML = "";
+
+        if (!Array.isArray(events) || events.length === 0) {
+
+          eventSelect.disabled = true;
+          startButton.disabled = true;
+
+          showStatus(
+            "現在、受付可能なイベントはありません。"
+          );
+
+          return;
+        }
+
+        events.forEach(function(event) {
+
+          const status = (event.status || "").trim();
+
+          // -----------------------------
+          // イベント選択欄
+          // -----------------------------
+
+          const option =
+            document.createElement("option");
+
+          option.value = event.eventId;
+          option.dataset.status = status;
+
+          option.textContent =
+            event.eventName + "（" +
+            event.date + "・" +
+            event.venue + "）【" +
+            status + "】";
+
+          eventSelect.appendChild(option);
+
+
+          // -----------------------------
+          // イベント一覧表
+          // -----------------------------
+
+          const tr =
+            document.createElement("tr");
+
+          const nameCell =
+            document.createElement("td");
+
+          nameCell.textContent = event.eventName;
+
+          const dateCell =
+            document.createElement("td");
+
+          dateCell.textContent = event.date;
+
+          const venueCell =
+            document.createElement("td");
+
+          venueCell.textContent = event.venue;
+
+          const statusCell =
+            document.createElement("td");
+
+          const badge =
+            document.createElement("span");
+
+          badge.className = "event-status";
+
+          if (status === "受付中") {
+            badge.classList.add("open");
+          } else {
+            badge.classList.add("scheduled");
+          }
+
+          badge.textContent = status;
+
+          statusCell.appendChild(badge);
+
+          tr.appendChild(nameCell);
+          tr.appendChild(dateCell);
+          tr.appendChild(venueCell);
+          tr.appendChild(statusCell);
+
+
+          // 行クリックでイベントを選択
+
+          tr.addEventListener("click", function() {
+
+            eventSelect.value = event.eventId;
+
+            eventSelect.dispatchEvent(
+              new Event("change")
+            );
+
+          });
+
+          eventTableBody.appendChild(tr);
+
+        });
+
+        eventSelect.disabled = false;
+
+        startButton.disabled = true;
+
+        showStatus(
+          "受付するイベントを選択してください。"
+        );
+
+      };
+
+
+      // JSONPでGASからイベント情報を取得
+
+      const script =
+        document.createElement("script");
+
+      script.id = "eventScript";
+
+      script.src =
+        GAS_URL +
+        "?action=events&callback=beyondEventsCallback&t=" +
+        Date.now();
+
+      script.onerror = function() {
+
+        showStatus(
+          "イベント情報を取得できませんでした。\n" +
+          "通信環境を確認して、ページを再読み込みしてください。"
+        );
+
+        eventSelect.disabled = true;
+        startButton.disabled = true;
+
+      };
+
+      document.body.appendChild(script);
+
+    }
+
+
+    // =====================================
+    // イベント選択
+    // =====================================
+
+    eventSelect.addEventListener("change", function() {
+
+      const selectedValue = eventSelect.value;
+
+      // 未選択の場合
+
+      if (!selectedValue) {
+
+        eventInfo.textContent = "";
+        selectedEventStatus = "";
+        startButton.disabled = true;
+
+        document
+          .querySelectorAll(".event-table tbody tr")
+          .forEach(function(row) {
+            row.classList.remove("selected");
+          });
+
+        showStatus(
+          "受付するイベントを選択してください。"
+        );
+
+        return;
+      }
+
+
+      const selectedOption =
+        eventSelect.options[eventSelect.selectedIndex];
+
+      selectedEventStatus =
+        selectedOption.dataset.status || "";
+
+
+      eventInfo.textContent =
+        "選択中：" + selectedOption.textContent +
+        "\n状態：" + selectedEventStatus;
+
+
+      // 一覧表の選択表示
+
+      document
+        .querySelectorAll(".event-table tbody tr")
+        .forEach(function(row) {
+          row.classList.remove("selected");
+        });
+
+      const selectedRow =
+        Array.from(eventTableBody.children).find(
+          function(row, index) {
+            return eventSelect.options[index + 1] &&
+              eventSelect.options[index + 1].value === selectedValue;
+          }
+        );
+
+      if (selectedRow) {
+        selectedRow.classList.add("selected");
+      }
+
+
+      // 受付中だけカメラ起動可能
+
+      if (selectedEventStatus === "受付中") {
+
+        startButton.disabled = false;
+
+        showStatus(
+          "受付中のイベントです。\nQRコードを読み取ることができます。"
+        );
+
+      } else {
+
+        startButton.disabled = true;
+
+        showStatus(
+          "このイベントは開催予定です。\n受付開始までお待ちください。"
+        );
+
+      }
 
     });
 
-    eventSelect.disabled = false;
 
-    // =================================
-    // 受付結果がURLにある場合
-    // =================================
+    // =====================================
+    // QRコード読み取り開始
+    // =====================================
 
-    const params =
-      new URLSearchParams(window.location.search);
+    async function startCamera() {
 
-    const receptionParam = params.get("reception");
+      if (processing) {
+        return;
+      }
 
-    if (receptionParam) {
+      if (!eventSelect.value) {
+
+        showStatus(
+          "先に受付イベントを選択してください。"
+        );
+
+        return;
+      }
+
+      if (selectedEventStatus !== "受付中") {
+
+        showStatus(
+          "このイベントはまだ受付開始前です。"
+        );
+
+        return;
+      }
+
+      if (scanner) {
+        return;
+      }
+
+      processing = false;
+
+      startButton.disabled = true;
+      eventSelect.disabled = true;
+
+      showStatus(
+        "カメラを起動しています..."
+      );
+
+      scanner = new Html5Qrcode("reader");
 
       try {
 
-        const result = JSON.parse(receptionParam);
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: 230
+          },
 
-        startButton.style.display = "none";
-        returnButton.style.display = "none";
+          function(decodedText) {
 
-        const name = result.participantName
-          ? result.participantName + " 様\n"
-          : "";
+            if (processing) {
+              return;
+            }
 
-        showStatus(
-          (result.title || "受付結果") + "\n" +
-          name +
-          (result.message || "")
+            processing = true;
+
+            showStatus(
+              "QRコードを確認しました。\n受付処理を行っています..."
+            );
+
+            sendReception(decodedText);
+
+          },
+
+          function(errorMessage) {
+            // 読み取り途中のエラーは表示しない
+          }
+
         );
 
-        if (result.success) {
-
-          statusBox.style.background = "#e8f7f5";
-          statusBox.style.color = "#0B2A4A";
-
-          showStatus(
-            (result.title || "受付完了") + "\n" +
-            name +
-            (result.message || "") +
-            "\n\n3秒後に次の受付画面へ戻ります..."
-          );
-
-          // 受付成功後、自動的に初期画面へ戻る
-          setTimeout(function() {
-
-            window.location.replace(HOME_URL);
-
-          }, RESULT_DISPLAY_TIME);
-
-        } else {
-
-          // 受付失敗時は自動で進まない
-          statusBox.style.background = "#fff0f0";
-          statusBox.style.color = "#D9534F";
-
-          showStatus(
-            (result.title || "受付できませんでした") +
-            "\n" +
-            name +
-            (result.message || "") +
-            "\n\n内容を確認してから受付画面に戻ってください。"
-          );
-
-          returnButton.style.display = "block";
-
-        }
-
-        return;
+        showStatus(
+          "QRコードをカメラにかざしてください。"
+        );
 
       } catch (error) {
 
-        console.error("受付結果の読み込みエラー:", error);
+        scanner = null;
 
-        showStatus("受付結果の読み込みに失敗しました。");
+        eventSelect.disabled = false;
+        startButton.disabled = false;
 
-        returnButton.style.display = "block";
+        showStatus(
+          "カメラを起動できませんでした。\n" +
+          "カメラの使用許可と通信環境を確認してください。"
+        );
 
-        return;
+        console.error(error);
 
       }
 
     }
 
-    // =================================
-    // 通常の受付画面
-    // =================================
 
-    startButton.style.display = "block";
-    returnButton.style.display = "none";
+    // =====================================
+    // QR読み取り後の受付処理
+    // =====================================
 
-    showStatus("受付するイベントを選択してください。");
+    async function sendReception(qrToken) {
 
-  };
+      try {
 
-  const script = document.createElement("script");
-
-  script.src =
-    GAS_URL +
-    "?action=events&callback=beyondEventsCallback&t=" +
-    Date.now();
-
-  script.onerror = function() {
-
-    eventSelect.disabled = true;
-    startButton.disabled = true;
-
-    showStatus(
-      "イベント情報を取得できませんでした。通信環境やGASのデプロイを確認してください。"
-    );
-
-  };
-
-  document.body.appendChild(script);
-
-}
-
-// ===================================
-// イベント選択
-// ===================================
-
-eventSelect.addEventListener("change", function() {
-
-  if (!eventSelect.value) {
-
-    eventInfo.textContent = "";
-    startButton.disabled = true;
-
-    return;
-
-  }
-
-  const selectedOption =
-    eventSelect.options[eventSelect.selectedIndex];
-
-  eventInfo.textContent =
-    "選択中：" + selectedOption.textContent;
-
-  startButton.disabled = false;
-
-  showStatus(
-    "イベントを選択しました。カメラを起動できます。"
-  );
-
-});
-
-// ===================================
-// カメラ起動
-// ===================================
-
-async function startCamera() {
-
-  if (
-    scanner ||
-    !eventSelect.value ||
-    processing
-  ) return;
-
-  const selectedEventId = eventSelect.value;
-
-  startButton.disabled = true;
-
-  showStatus("カメラを起動しています...");
-
-  try {
-
-    scanner = new Html5Qrcode("reader");
-
-    await scanner.start(
-      { facingMode: "environment" },
-      {
-        fps: 10,
-        qrbox: { width: 230, height: 230 }
-      },
-
-      async function(decodedText) {
-
-        if (processing) return;
-
-        processing = true;
-
-        showStatus("QRコードを確認しています...");
-
-        const currentScanner = scanner;
-
-        // カメラ停止
-        if (currentScanner) {
+        if (scanner) {
 
           try {
-            await currentScanner.stop();
+            await scanner.stop();
           } catch (error) {
             console.log("カメラ停止:", error);
           }
 
           try {
-            await currentScanner.clear();
+            await scanner.clear();
           } catch (error) {
-            console.log("カメラ解放:", error);
+            console.log("画面クリア:", error);
           }
 
-        }
-
-        scanner = null;
-
-        if (!decodedText || !selectedEventId) {
-
-          showStatus(
-            "QRコードまたはイベント情報を確認してください。"
-          );
-
-          processing = false;
-          startButton.disabled = false;
-
-          return;
+          scanner = null;
 
         }
 
-        // =================================
-        // GASへ受付データ送信
-        // =================================
 
-        const form = document.createElement("form");
+        // GASへ送信するフォームを作成
+        // GASの受付結果画面を同じ画面に表示する
+
+        const form =
+          document.createElement("form");
 
         form.method = "POST";
-        form.target = "_self";
         form.action = GAS_URL;
-        form.style.display = "none";
+        form.target = "_top";
 
-        const data = {
-          eventId: selectedEventId,
-          qrToken: decodedText,
+        const values = {
+          eventId: eventSelect.value,
+          qrToken: qrToken,
           receptionist: "受付担当"
         };
 
-        Object.entries(data).forEach(function(entry) {
+        Object.keys(values).forEach(function(key) {
 
-          const input = document.createElement("input");
+          const input =
+            document.createElement("input");
 
           input.type = "hidden";
-          input.name = entry[0];
-          input.value = entry[1];
+          input.name = key;
+          input.value = values[key];
 
           form.appendChild(input);
 
@@ -525,58 +747,73 @@ async function startCamera() {
 
         document.body.appendChild(form);
 
-        showStatus(
-          "受付処理中です。結果が表示されるまでお待ちください。"
-        );
-
         form.submit();
 
+      } catch (error) {
+
+        console.error(error);
+
+        processing = false;
+        eventSelect.disabled = false;
+        startButton.disabled = false;
+
+        showStatus(
+          "受付処理でエラーが発生しました。\n" +
+          "もう一度お試しください。"
+        );
+
       }
-    );
-
-    showStatus("QRコードを読み取ってください。");
-
-  } catch (error) {
-
-    const failedScanner = scanner;
-    scanner = null;
-
-    if (failedScanner) {
-
-      try {
-        await failedScanner.stop();
-      } catch (e) {}
-
-      try {
-        await failedScanner.clear();
-      } catch (e) {}
 
     }
 
-    processing = false;
-    startButton.disabled = false;
 
-    console.error("カメラ起動エラー:", error);
+    // =====================================
+    // イベント選択画面に戻る
+    // =====================================
 
-    showStatus(
-      "カメラ起動エラー\n" +
-      "原因：" + (error.name || "不明") +
-      "\n詳細：" + (error.message || error)
+    function returnToHome() {
+
+      if (scanner) {
+
+        scanner.stop().catch(function() {});
+
+        scanner.clear().catch(function() {});
+
+        scanner = null;
+
+      }
+
+      window.location.href = HOME_URL;
+
+    }
+
+
+    // =====================================
+    // ボタン設定
+    // =====================================
+
+    startButton.addEventListener(
+      "click",
+      startCamera
     );
 
-  }
+    returnButton.addEventListener(
+      "click",
+      returnToHome
+    );
 
-}
 
-startButton.addEventListener("click", startCamera);
+    // =====================================
+    // 初期処理
+    // =====================================
 
-// ===================================
-// 初期処理
-// ===================================
+    startButton.disabled = true;
 
-loadEvents();
+    returnButton.classList.add("hidden");
 
-</script>
+    loadEvents();
+
+  </script>
 
 </body>
 </html>
