@@ -323,6 +323,7 @@
       "https://ptyama4269-hub.github.io/beyond-qr-reader/";
 
     const STAFF_STORAGE_KEY = "beyondReceptionStaffId";
+    const EVENT_STORAGE_KEY = "beyondReceptionEventId";
 
     const staffSelect =
       document.getElementById("staffSelect");
@@ -567,6 +568,13 @@
 
       window.beyondEventsCallback = function(events) {
 
+        // 受付中のイベントだけを表示対象にする
+        events = Array.isArray(events)
+          ? events.filter(function(event) {
+              return (event.status || "").trim() === "受付中";
+            })
+          : [];
+
         eventSelect.innerHTML =
           '<option value="">イベントを選択してください</option>';
 
@@ -662,13 +670,51 @@
 
         });
 
-        eventSelect.disabled = false;
+                eventSelect.disabled = false;
 
-        updateStartButton();
+        // 前回選択したイベントを復元
+        let savedEventId = "";
 
-        showStatus(
-          "受付担当者と受付イベントを選択してください。"
-        );
+        try {
+          savedEventId =
+            localStorage.getItem(EVENT_STORAGE_KEY) || "";
+        } catch (error) {
+          console.log("イベント保存情報を取得できませんでした。");
+        }
+
+        // 保存されたイベントが現在も受付中か確認
+        const savedEventExists =
+          events.some(function(event) {
+            return event.eventId === savedEventId;
+          });
+
+        if (savedEventExists) {
+
+          eventSelect.value = savedEventId;
+
+          // 選択イベントの情報・状態を更新
+          eventSelect.dispatchEvent(
+            new Event("change")
+          );
+
+        } else {
+
+          // 受付中でないイベントは引き継がない
+          try {
+            localStorage.removeItem(EVENT_STORAGE_KEY);
+          } catch (error) {
+            console.log("イベント保存情報を削除できませんでした。");
+          }
+
+          eventSelect.value = "";
+
+          updateStartButton();
+
+          showStatus(
+            "受付担当者と受付イベントを選択してください。"
+          );
+
+        }
 
       };
 
@@ -708,6 +754,17 @@
     eventSelect.addEventListener("change", function() {
 
       const selectedValue = eventSelect.value;
+
+            // 選択したイベントを端末に保存
+      try {
+        if (selectedValue) {
+          localStorage.setItem(EVENT_STORAGE_KEY, selectedValue);
+        } else {
+          localStorage.removeItem(EVENT_STORAGE_KEY);
+        }
+      } catch (error) {
+        console.log("イベント情報を保存できませんでした。");
+      }
 
       if (!selectedValue) {
 
